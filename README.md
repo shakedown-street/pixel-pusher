@@ -55,3 +55,50 @@ preview(sheet, 12, grid=True).save("spark-grid.png")
 - Export the native sheet. Display it at integer multiples with nearest
   sampling and disable texture filtering in the target renderer. Grid
   guides are for inspection only.
+
+## Knight
+
+Run `uv run python -m pixels.knight` to rebuild [the knight](src/pixels/knight.py).
+The transparent `out/knight/knight.png` uses 48×48 cells, six columns and four
+rows ordered idle, run, slash, guard. Frames play left to right. Use the
+zero-based row indices, local origin and millisecond timings in `knight.json`.
+The separate animated PNGs are enlarged previews.
+
+## Vesper, the Hollow Sun
+
+Run `uv run python -m pixels.raid_boss` to rebuild the [40-player raid boss](src/pixels/raid_boss.py).
+Open `out/raid_boss/raid.png` to see Vesper alongside 40 knights at the same scale.
+
+The transparent `raid_boss.png` sheet uses eight 208×208 cells per row.
+Rows play left to right in idle, eclipse, slam and defeat order. Anchor each
+cell at (104, 196). Read `raid_boss.json` for millisecond timings and
+zero-based event frames. Eclipse releases on frame 5 and slam lands on
+frame 4. Only idle loops in game. Defeat ends on a transparent cell.
+The individual animated PNGs show each move at 3× scale.
+
+## Meridian Vault
+
+Run `uv run python -m pixels.raid_room` to rebuild [Vesper’s encounter room](src/pixels/raid_room.py)
+in `out/raid_room/`. Use the empty 768×432 `room.png` as the background.
+The `floor` polygon, `boss_origin` and 40 `knight_origins` in `room.json`
+use native pixel coordinates measured from the upper left. Knights on the
+right face left, so their mirrored local origin is (26, 41).
+
+The 2× previews show the empty hall in `preview.png`, the full raid in
+`encounter.png` and an animated idle loop in `idle.png`.
+
+## Play the solo duel
+
+Run `uv run duel` from the project root. Pygame Community Edition builds
+the room and sprites in memory, so no export step is needed.
+
+Press Enter to begin. Move with WASD or the arrow keys. Hold Space to
+strike inside the gold ring. The knight automatically faces Vesper.
+Use Shift to dash in the movement direction, or toward Vesper while
+standing still. The blue bar at the upper right tracks dash recovery.
+Press E to use one of two flasks, each restoring up to 45 health.
+
+Keep your feet outside the red areas or inside the blue ward when the
+cast bar fills. A timed dash also avoids damage. Vesper speeds up at half
+health. Escape pauses or resumes. Press R while paused or after the duel
+to retry, or Q from a menu to quit.
