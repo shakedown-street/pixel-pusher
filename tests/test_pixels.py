@@ -1,9 +1,10 @@
 import unittest
 
-from PIL import ImageColor
+from PIL import Image
 
 from pixels import Grid, clean_path, joint, line_points, pack, preview, snap
-from pixels.demo import PALETTE, frame
+
+PALETTE = {'ink': '#111', 'rose': '#f58'}
 
 
 class PixelTests(unittest.TestCase):
@@ -40,28 +41,24 @@ class PixelTests(unittest.TestCase):
         self.assertEqual(g.image.getpixel((2, 2)), g.colors["rose"])
 
     def test_sheet(self):
-        frames = [frame(i) for i in range(8)]
-        sheet = pack(frames, 3)
-        self.assertEqual(sheet.size, (96, 96))
-        self.assertIsNone(sheet.crop((64, 64, 96, 96)).getbbox())
-        allowed = {ImageColor.getcolor(c, "RGBA") for c in PALETTE.values()}
-        for i, f in enumerate(frames):
-            x, y = i % 3 * 32, i // 3 * 32
-            self.assertEqual(sheet.crop((x, y, x + 32, y + 32)), f)
-            self.assertTrue(all(c in allowed or c == (0, 0, 0, 0)
-                                for _, c in f.getcolors()))
+        frames = [Image.new("RGBA", (3, 2), (i, 0, 0, 255)) for i in range(3)]
+        sheet = pack(frames, 2)
+        self.assertEqual(sheet.size, (6, 4))
+        self.assertEqual(sheet.crop((0, 2, 3, 4)), frames[2])
+        self.assertIsNone(sheet.crop((3, 2, 6, 4)).getbbox())
         with self.assertRaises(ValueError):
             pack([frames[0], sheet], 2)
 
     def test_zoom(self):
-        f = frame(0)
+        f = Image.new("RGBA", (4, 3))
+        f.putpixel((1, 2), (255, 0, 0, 255))
         original = f.copy()
         for bad in (0, -1, 1.5):
             with self.assertRaises(ValueError):
                 preview(f, bad)
         zoom = preview(f, 3)
-        for y in range(32):
-            for x in range(32):
+        for y in range(f.height):
+            for x in range(f.width):
                 tile = zoom.crop((3*x, 3*y, 3*x+3, 3*y+3))
                 self.assertEqual(tile.getcolors(), [(9, f.getpixel((x, y)))])
         preview(f, grid=True)

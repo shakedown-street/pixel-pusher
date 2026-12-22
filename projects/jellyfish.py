@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import Grid, joint, pack, preview
+from pixels import Grid, joint, pack, preview
 
 PALETTE = {
     "ink": "#241935", "shade": "#97355c", "rose": "#e85567",
@@ -38,9 +38,10 @@ def frame(i: int) -> Image.Image:
             g.span(top + y, 15 - r, 15 + r - (1 if y < 4 else 3), "melon")
         if y < 4:
             g.span(top + y, 15 - r, 16 - y, "light")
-    for x in (8, 13, 18, 23):
-        g.span(top + 11, x - 1, x + 1, "rose")
-        g.span(top + 12, x - 1, x + 1, "shade")
+    with g.mirror("x"):
+        for x in (8, 13):
+            g.span(top + 11, x - 1, x + 1, "rose")
+            g.span(top + 12, x - 1, x + 1, "shade")
     g.span(top + 2, 11, 13, "shine")
     g.pixel((10, top + 3), "shine")
     g.pixel((20, top + 4), "light")
@@ -48,8 +49,7 @@ def frame(i: int) -> Image.Image:
         if i == 5:
             g.span(top + 7, x, x + 1, "ink")
         else:
-            for y in (5, 6, 7):
-                g.span(top + y, x, x + 1, "ink")
+            g.rect((x, top + 5), (x + 1, top + 7), "ink")
             g.pixel((x, top + 5), "shine")
     g.span(top + 8, 15, 16, "ink")
     g.outline("ink")
@@ -67,3 +67,7 @@ def render() -> None:
     loop = [preview(f, 10) for f in frames]
     loop[0].save(out / "loop.png", save_all=True, append_images=loop[1:],
                  duration=125, loop=0)
+
+
+if __name__ == "__main__":
+    render()
