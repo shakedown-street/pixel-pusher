@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 
 from pixels import Animation, Atlas, Grid, Sprite, Texture, validate
-from projects import sprite_demo
+from tests.fixtures import orchard
 
 
 def pose(x):
@@ -36,10 +36,14 @@ class ValidationTests(unittest.TestCase):
         grid.pixel((8, 6), "ink")
         report = validate(grid)
         self.assertCountEqual([(i.code, i.point) for i in report.issues], [
-            ("broken_outline", (3, 2)), ("isolated_pixel", (8, 6)), ("boundary", (8, 6))
+            ("isolated_pixel", (8, 6)), ("boundary", (8, 6))
         ])
-        self.assertEqual(len(report.check_outlines()), 2)
+        self.assertCountEqual([(i.code, i.point) for i in report.check_outlines()], [
+            ("broken_outline", (3, 2)), ("isolated_pixel", (8, 6))
+        ])
         self.assertEqual(len(report.issues), 3)
+        report.check_outlines(gaps=False)
+        self.assertEqual(len(report.issues), 2)
 
     def test_texture_defaults_to_tile(self):
         texture = Texture(5, 5).fill("grass")
@@ -63,7 +67,8 @@ class ValidationTests(unittest.TestCase):
         animation.anchors_at(2).clear()
         self.assertEqual(animation.ping_pong().anchors_at(6), {"feet": (5, 5)})
         report = validate(animation)
-        self.assertCountEqual([(i.code, i.frame) for i in report.issues],
+        self.assertEqual([(i.code, i.frame) for i in report.issues], [("anchor_mismatch", 1)])
+        self.assertCountEqual([(i.code, i.frame) for i in report.check_alignment()],
                               [("anchor_mismatch", 1), ("jitter", 1)])
         self.assertEqual([i.code for i in report.check_alignment(tolerance=1)],
                          ["anchor_mismatch"])
@@ -106,7 +111,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_artwork_baselines(self):
         fixtures = Path(__file__).parent / "fixtures"
-        for name, sprite in [("orchard", sprite_demo.tree()), ("bird", sprite_demo.bird())]:
+        for name, sprite in [("orchard", orchard.tree()), ("bird", orchard.bird())]:
             with self.subTest(name=name):
                 self.assertEqual(validate(sprite).check_regression(fixtures / f"{name}.png"), ())
 

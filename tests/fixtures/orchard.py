@@ -1,4 +1,4 @@
-"""Assemble an orchard tree and compare eight uses of the same sprite."""
+"""Artwork fixture for orchard tests."""
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -127,7 +127,7 @@ def variants() -> dict[str, Image.Image]:
     return frames
 
 
-def render(out: Path = Path("out/sprites")) -> None:
+def render(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     frames = variants()
     pack(list(frames.values()), 4).save(out / "sheet.png")
@@ -141,7 +141,3 @@ def render(out: Path = Path("out/sprites")) -> None:
         board.paste(image, (x + 16, y + 8), image)
         draw.text((x + 112, y + 282), label, "#fff1cc", font=font, anchor="mm")
     board.save(out / "comparison.png")
-
-
-if __name__ == "__main__":
-    render()

@@ -87,8 +87,8 @@ class ValidationReport:
         self._groups["palette"] = tuple(_palette(self._images, max_colors, tolerance))
         return self._groups["palette"]
 
-    def check_outlines(self) -> tuple[Issue, ...]:
-        """Find detached pixels and single-pixel breaks between matching strokes."""
+    def check_outlines(self, *, gaps: bool = True) -> tuple[Issue, ...]:
+        """Find detached pixels and optionally gaps between matching strokes."""
         issues = []
         for i, image in enumerate(self._images):
             pixels = image.load()
@@ -101,6 +101,8 @@ class ValidationReport:
                                    for u in range(max(0, x-1), min(w, x+2))
                                    if (u, v) != (x, y)):
                             issues.append(Issue("isolated_pixel", "No visible neighbor", i, (x, y)))
+                        continue
+                    if not gaps:
                         continue
                     for dx, dy in ((1, 0), (0, 1)):
                         if dx <= x < w-dx and dy <= y < h-dy:
@@ -140,8 +142,9 @@ class ValidationReport:
         self._groups["seams"] = tuple(issues)
         return self._groups["seams"]
 
-    def check_alignment(self, *, tolerance: int = 0, loop: bool = False) -> tuple[Issue, ...]:
-        """Compare anchors with pose zero and flag one-pose reversals in bounds."""
+    def check_alignment(self, *, tolerance: int = 0, loop: bool = False,
+                        jitter: bool = True) -> tuple[Issue, ...]:
+        """Check anchors and optionally flag one-pose silhouette reversals."""
         if type(tolerance) is not int or tolerance < 0:
             raise ValueError("tolerance must be a nonnegative integer")
         issues = []
@@ -157,9 +160,15 @@ class ValidationReport:
                 if point and not (0 <= point[0] < w and 0 <= point[1] < h):
                     issues.append(Issue("anchor_bounds", f"{name} outside canvas", i, point))
 
+        if jitter and len(self._images) >= 3:
+            issues.extend(self._jitter(tolerance, loop))
+        self._groups["alignment"] = tuple(issues)
+        return self._groups["alignment"]
+
+    def _jitter(self, tolerance: int, loop: bool) -> Iterator[Issue]:
         boxes = [image.getbbox(alpha_only=True) for image in self._images]
         n = len(boxes)
-        for i in range(n) if loop and n >= 3 else range(1, n-1):
+        for i in range(n) if loop else range(1, n-1):
             a, b, c = boxes[i-1], boxes[i], boxes[(i+1) % n]
             if not (a and b and c):
                 continue
@@ -167,10 +176,8 @@ class ValidationReport:
             for axis in (0, 1):
                 before, here, after = (box[axis] + box[axis+2] for box in (a, b, c))
                 if max(before, after) + 2*tolerance < here or min(before, after) - 2*tolerance > here:
-                    issues.append(Issue("jitter", "Silhouette center reverses direction", i, b[:2]))
+                    yield Issue("jitter", "Silhouette center reverses direction", i, b[:2])
                     break
-        self._groups["alignment"] = tuple(issues)
-        return self._groups["alignment"]
 
     def check_overlaps(self) -> tuple[Issue, ...]:
         """Check content rectangles, allowing shared edges."""
@@ -229,7 +236,7 @@ class ValidationReport:
 
 def validate(source: Piece | Sequence[Piece] | Animation | Atlas | PackedAtlas, *,
              tile: bool | None = None) -> ValidationReport:
-    """Snapshot artwork and run checks appropriate to its type."""
+    """Snapshot artwork. Call check_outlines() for gaps or check_alignment() for jitter."""
     if isinstance(source, Atlas):
         source = source.pack()
     if isinstance(source, tuple) and len(source) == 2 and isinstance(source[1], Mapping):
@@ -251,12 +258,12 @@ def validate(source: Piece | Sequence[Piece] | Animation | Atlas | PackedAtlas, 
             anchors.append(piece.anchors.copy() if isinstance(piece, Sprite) else {})
     report = ValidationReport(images, anchors, None)
     report.check_palette()
-    report.check_alignment()
+    report.check_alignment(jitter=False)
     if tile is None:
         tile = isinstance(source, Texture)
     if tile:
         report.check_seams()
     else:
-        report.check_outlines()
+        report.check_outlines(gaps=False)
         report.check_boundaries()
     return report

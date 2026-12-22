@@ -5,27 +5,42 @@ from tempfile import TemporaryDirectory
 from PIL import Image, ImageColor
 
 from pixels import Grid, Palette, pack
-from projects import palette_demo, sprite_demo
-from projects.jellyfish import PALETTE, frame
-from projects.landscape import landscape
+from projects import eclipse
+from tests.fixtures import orchard, watchtower
+from tests.fixtures.jellyfish import PALETTE, frame
+from tests.fixtures.landscape import landscape
 
 
 class ProjectTests(unittest.TestCase):
+    def test_eclipse_idle(self):
+        clip = eclipse.idle()
+        self.assertEqual(len(clip), 8)
+        for i in range(len(clip)):
+            frame = clip.frame(i)
+            self.assertEqual(frame.size, (193, 161))
+            self.assertEqual(clip.anchors_at(i)["feet"], eclipse.FEET)
+            x, y, right, bottom = frame.getbbox()
+            self.assertGreater(min(x, y, frame.width - right, frame.height - bottom), 0)
+            variant = eclipse.MOON.swap(frame, eclipse.ECLIPSE)
+            self.assertNotEqual(frame, variant)
+            self.assertEqual(frame.getchannel("A"), variant.getchannel("A"))
+            self.assertEqual(eclipse.ECLIPSE.swap(variant, eclipse.MOON), frame)
+
     def test_sprite_layers(self):
-        tree = sprite_demo.tree()
+        tree = orchard.tree()
         leaves = tree.layer("foliage")
         alpha = leaves.render().getchannel("A")
-        self.assertEqual(alpha, sprite_demo.foliage().image.getchannel("A"))
+        self.assertEqual(alpha, orchard.foliage().image.getchannel("A"))
         leaves.mask(None)
         self.assertNotEqual(alpha, leaves.render().getchannel("A"))
 
-        frames = sprite_demo.variants()
+        frames = orchard.variants()
         self.assertEqual(frames["Trunk + shadow"].getpixel((8, 59))[3], 115)
-        self.assertEqual(frames["Six apples"], sprite_demo.tree().render())
-        red = ImageColor.getcolor(sprite_demo.COLORS["fruit"], "RGBA")
+        self.assertEqual(frames["Six apples"], orchard.tree().render())
+        red = ImageColor.getcolor(orchard.COLORS["fruit"], "RGBA")
         for label in ("Six apples", "Autumn"):
             self.assertEqual(frames[label].get_flattened_data().count(red), 6 * 8)
-        blue = ImageColor.getcolor(sprite_demo.COLORS["bird"], "RGBA")
+        blue = ImageColor.getcolor(orchard.COLORS["bird"], "RGBA")
         hidden = frames["Behind leaves"].get_flattened_data().count(blue)
         visible = frames["On the branch"].get_flattened_data().count(blue)
         self.assertGreater(hidden, 0)
@@ -39,8 +54,8 @@ class ProjectTests(unittest.TestCase):
     def test_sprite_exports(self):
         with TemporaryDirectory() as folder:
             out = Path(folder)
-            sprite_demo.render(out)
-            frames = list(sprite_demo.variants().values())
+            orchard.render(out)
+            frames = list(orchard.variants().values())
             self.assertEqual(len({frame.tobytes() for frame in frames}), 8)
             with Image.open(out / "sheet.png") as sheet:
                 self.assertEqual(sheet.size, (192, 128))
@@ -49,18 +64,18 @@ class ProjectTests(unittest.TestCase):
                 self.assertEqual(board.size, (976, 652))
                 board.verify()
 
-    def test_palette_demo(self):
-        choices = palette_demo.palettes()
+    def test_palette_exports(self):
+        choices = watchtower.palettes()
         with TemporaryDirectory() as folder:
             out = Path(folder)
-            palette_demo.render(out)
+            watchtower.render(out)
             self.assertTrue((out / "comparison.png").is_file())
             frames = set()
             for name, stem in [("Medieval", "medieval"), ("Winter", "winter"),
                                ("Night", "night"), ("Azure", "azure"), ("Hue +90", "hue-90")]:
                 with self.subTest(name=name):
                     palette = choices[name]
-                    expected = palette_demo.watchtower(palette)
+                    expected = watchtower.watchtower(palette)
                     with Image.open(out / f"{stem}.png") as image:
                         self.assertEqual(image.mode, "P")
                         self.assertEqual(image.convert("RGBA"), expected)
@@ -91,7 +106,7 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(scene, landscape())
 
     def test_ramps_and_grid(self):
-        palette = Palette.load(Path(__file__).parent / "palettes/medieval.json")
+        palette = Palette.load(Path(__file__).resolve().parents[1] / "demos/medieval.json")
         wood = palette.ramp("wood")
         keys = ["wood.shadow", "wood", "wood.highlight"]
         self.assertEqual(tuple(palette[k] for k in keys), wood)

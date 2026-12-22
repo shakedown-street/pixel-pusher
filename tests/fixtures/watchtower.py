@@ -1,4 +1,4 @@
-"""Compare palette swaps on a single watchtower sprite."""
+"""Artwork fixture for watchtower tests."""
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -7,7 +7,7 @@ from pixels import Grid, Palette, preview
 
 
 def palettes() -> dict[str, Palette]:
-    base = Palette.load(Path(__file__).parent / "palettes/medieval.json")
+    base = Palette.load(Path(__file__).resolve().parents[2] / "demos/medieval.json")
     return {
         "Medieval": base,
         "Winter": base.variant("winter"),
@@ -78,7 +78,7 @@ def watchtower(palette: Palette) -> Image.Image:
     return g.image
 
 
-def render(out: Path = Path("out/palettes")) -> None:
+def render(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     choices = palettes()
     base = choices["Medieval"]
@@ -106,7 +106,3 @@ def render(out: Path = Path("out/palettes")) -> None:
                 left = x + i * 80
                 draw.rectangle((left, y, left + 79, y + 19), color)
     board.save(out / "comparison.png")
-
-
-if __name__ == "__main__":
-    render()

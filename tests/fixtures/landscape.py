@@ -1,9 +1,8 @@
-"""A lakeside cabin at sunset. Run with uv run python projects/landscape.py."""
-from pathlib import Path
+"""Artwork fixture for landscape tests."""
 
 from PIL import Image
 
-from pixels import Grid, preview
+from pixels import Grid
 
 SIZE = (128, 80)
 PALETTE = {
@@ -93,15 +92,3 @@ def landscape() -> Image.Image:
     for x, y in [(6, 66), (18, 72), (25, 68), (109, 77), (121, 73)]:
         g.stroke([(x-2, y-2), (x, y), (x+2, y-3)], "pine")
     return g.image
-
-
-def render() -> None:
-    out = Path("out")
-    out.mkdir(exist_ok=True)
-    scene = landscape()
-    scene.save(out / "landscape.png")
-    preview(scene).save(out / "landscape-preview.png")
-
-
-if __name__ == "__main__":
-    render()

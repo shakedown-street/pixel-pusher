@@ -1,10 +1,9 @@
-"""A swimming jellyfish. Edit the scanlines, timing and joints here."""
+"""Artwork fixture for jellyfish tests."""
 from math import cos, pi, sin, tau
-from pathlib import Path
 
 from PIL import Image
 
-from pixels import Grid, joint, pack, preview
+from pixels import Grid, joint
 
 PALETTE = {
     "ink": "#241935", "shade": "#97355c", "rose": "#e85567",
@@ -54,20 +53,3 @@ def frame(i: int) -> Image.Image:
     g.span(top + 8, 15, 16, "ink")
     g.outline("ink")
     return g.image
-
-
-def render() -> None:
-    out = Path("out")
-    out.mkdir(exist_ok=True)
-    frames = [frame(i) for i in range(8)]
-    sheet = pack(frames, columns=4)
-    sheet.save(out / "jelly.png")
-    preview(sheet).save(out / "preview.png")
-    preview(frames[0], 16, grid=True).save(out / "grid.png")
-    loop = [preview(f, 10) for f in frames]
-    loop[0].save(out / "loop.png", save_all=True, append_images=loop[1:],
-                 duration=125, loop=0)
-
-
-if __name__ == "__main__":
-    render()
