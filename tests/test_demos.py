@@ -33,6 +33,19 @@ class DemoTests(unittest.TestCase):
                         [frames[i]["events"][0]["name"] for i in (2, 6)], ["right", "left"]
                     )
 
+    def test_mirrored_guard(self):
+        guard = character.idle(3, palette=character.BLUE, weapon="axe")
+        left = world.face_left(guard)
+        self.assertEqual(left.render(), guard.render().transpose(Image.Transpose.FLIP_LEFT_RIGHT))
+        self.assertEqual(left.anchors["feet"], (28, 34))
+        self.assertEqual(left.collisions, [(23, 27, 12, 8)])
+
+    def test_village_loop(self):
+        for night in (False, True):
+            first = world.village(night=night)
+            self.assertEqual(first.render(), world.village(16, night=night).render())
+            self.assertEqual(first.collision_map(), world.village(7, night=night).collision_map())
+
     def test_village(self):
         scene = world.village()
         blocked = scene.collision_map()

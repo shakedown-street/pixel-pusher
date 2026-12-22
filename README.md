@@ -18,7 +18,7 @@ uv run pixels view out/demos
 | Demo | Start reading at | Open in the viewer |
 | --- | --- | --- |
 | [River guard](demos/character.py) | `guard()` attaches equipment to the body. `action()` animates idle, walk, attack and death. | `out/demos/character/guard.json` for eight playable clips or `poses.png` for all poses |
-| [Lanternford](demos/world.py) | `village()` places the guards among textured terrain, cottages and trees. Change `seed` to vary the landscape. | `out/demos/world/day.apng` and `night.apng` for animated water, smoke and lanterns |
+| [Lanternford](demos/world.py) | `village()` places two idle guards facing the bridge. Change `seed` to vary the trees, flowers and ripples. | `out/demos/world/day.apng` and `night.apng` for animated water, smoke and lanterns |
 
 Only [src/pixels](src/pixels) ships in the wheel. Examples that import
 `demos` or load its palette require a repository checkout. Generated files in
@@ -176,7 +176,11 @@ from pixels import Animation, preview
 
 walk = Animation(fps=8)
 for phase in walk.cycle(8):
-    walk.add(guard(stride=round(phase.sin(4)), bob=-round(abs(phase.sin(2)))))
+    walk.add(guard(
+        stride=round(phase.sin(6)),
+        lift=round(phase.cos(3)),
+        bob=-round(abs(phase.cos(2))),
+    ))
 walk.event(2, "right").event(6, "left")
 walk.export("out/examples/walk", columns=4)
 preview(walk.onion_skin(1), scale=6).save("out/examples/onion.png")
