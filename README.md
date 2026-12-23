@@ -20,6 +20,11 @@ uv run pixels view out/demos
 | [River guard](demos/character.py) | `guard()` attaches equipment to the body. `action()` animates idle, walk, attack and death. | `out/demos/character/guard.json` for eight playable clips or `poses.png` for all poses |
 | [Lanternford](demos/world.py) | `village()` places two idle guards facing the bridge. Change `seed` to vary the trees, flowers and ripples. | `out/demos/world/day.apng` and `night.apng` for animated water, smoke and lanterns |
 
+[Lanternfall](projects/lanternfall) turns both demos into a small game. Each seed
+grows a different boss, and its anatomy decides how it fights. Run
+`uv run python -m projects.lanternfall --seed 23`. Add `--demo` to watch a bot
+play, or run `uv run python -m projects.lanternfall.boss` for a gallery.
+
 Only [src/pixels](src/pixels) ships in the wheel. Examples that import
 `demos` or load its palette require a repository checkout. Generated files in
 `out/` are ignored by Git.
